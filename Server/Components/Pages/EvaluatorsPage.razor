@@ -1,0 +1,136 @@
+@page "/evaluators"
+@rendermode InteractiveServer
+@inject IEvaluatorsDAL DAL
+ 
+@if (evaluators == null)
+{
+    <p><em>Loading...</em></p>
+}
+else
+{
+    <ListView items="evaluators" Title="Evaluators">
+        <HeaderTemplate>
+            <span>Name</span>
+        </HeaderTemplate>
+        <ItemTemplate Context="evaluator">
+            <div>
+                <strong>@evaluator.Name</strong><br />
+                @evaluator.Email
+            </div>
+            <button class="btn btn-sm btn-primary float-end me-2" @onclick="() => EditEvaluator(evaluator.Id)">Edit</button>
+            <button class="btn btn-sm btn-danger float-end me-2" @onclick="() => DeleteEvaluator(evaluator.Id)">Delete</button>
+        </ItemTemplate>
+    </ListView>
+    <button class="btn btn-sm btn-primary" @onclick="AddEvaluator">Add Evaluator</button>
+
+    
+    <Modal Show="@showModal" OnCancel="CancelEdit" Title="Edit Evaluator" CancelButtonText="Cancel" SubmitButtonText="Submit" SubmitButtonForm="editForm">
+        @if (editingEvaluator is not null)
+        {
+            <EditForm Model="@editingEvaluator" id="editForm" OnValidSubmit="HandleValidSubmit">
+                <DataAnnotationsValidator />
+                <div class="mb-3">
+                    <label class="form-label">Name</label>
+                    <InputText class="form-control" @bind-Value="editingEvaluator.Name" />
+                    <ValidationMessage For="@(() => editingEvaluator.Name)" />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Email</label>
+                    <InputText class="form-control" @bind-Value="editingEvaluator.Email" />
+                    <ValidationMessage For="@(() => editingEvaluator.Email)" />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Background</label>
+                    <InputText class="form-control" @bind-Value="editingEvaluator.Background" />
+                    <ValidationMessage For="@(() => editingEvaluator.Background)" />
+                </div>
+            </EditForm>
+        }
+    </Modal>
+
+    <Modal Show="@showDeleteConfirm" Title="Delete Badge" OnSubmit="ConfirmDelete" OnCancel="CancelDelete"  SubmitButtonText="Delete" SubmitButtonClass="btn-danger" CancelButtonText="Cancel"  CancelButtonClass="btn-secondary">
+        <p>Are you sure you want to delete:</p>
+    </Modal>
+}
+
+@code
+{
+    private bool showModal = false;
+    private Evaluator? editingEvaluator = null;
+    List<Evaluator>? evaluators = null;
+    Guid deleteId = Guid.Empty;
+    bool showDeleteConfirm = false;
+ 
+    protected override async Task OnInitializedAsync()
+    {
+        evaluators = await DAL.GetAllAsync();
+    }
+
+    void EditEvaluator(Guid id)
+    {
+        Evaluator? evaluator = evaluators?.FirstOrDefault(e => e.Id == id);
+        if (evaluator is null)
+        {
+            return;
+        }
+ 
+        // Use a copy so Cancel does not mutate the list item directly.
+        editingEvaluator = new Evaluator
+        {
+            Id = evaluator.Id,
+            Name = evaluator.Name,
+            Email = evaluator.Email,
+            Background = evaluator.Background
+        };
+        showModal = true;
+    }
+ 
+    private async Task HandleValidSubmit()
+    {
+        if (editingEvaluator is null) return;
+ 
+        if (editingEvaluator.Id == Guid.Empty)
+        {
+            await DAL.AddAsync(editingEvaluator);
+        }
+        else
+        {
+            await DAL.UpdateAsync(editingEvaluator);
+        }
+        evaluators = await DAL.GetAllAsync() ?? new();
+ 
+        showModal = false;
+        editingEvaluator = null;
+    }
+ 
+    private void CancelEdit()
+    {
+        showModal = false;
+        editingEvaluator = null;
+    }
+
+    void AddEvaluator()
+    {
+        editingEvaluator = new Evaluator();
+        showModal = true;
+    }
+
+    private async Task DeleteEvaluator(Guid id)
+    {
+        deleteId = id;
+        showDeleteConfirm = true;
+    }
+    private async Task ConfirmDelete()
+    {
+        await DAL.DeleteAsync(deleteId);
+        deleteId = Guid.Empty;
+        evaluators = await DAL.GetAllAsync() ?? new List<Evaluator>();
+        showDeleteConfirm = false;
+    }
+    
+    private void CancelDelete()
+    {
+        deleteId = Guid.Empty;
+        showDeleteConfirm = false;
+    }
+}

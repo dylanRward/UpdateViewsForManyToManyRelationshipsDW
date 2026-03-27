@@ -1,0 +1,91 @@
+@page "/badges"
+@rendermode InteractiveServer
+@inject IBadgesDAL BadgesDAL
+@inject NavigationManager NavigationManager
+ 
+<h1>Badges</h1>
+<p>Here you can view and manage your badges.</p>
+ 
+@if (badges == null)
+{
+    <p>Loading badges...</p>
+}
+else if (badges.Count == 0)
+{
+    <p>No badges available yet. Check back later!</p>
+}
+else
+{
+    <ul class="list-group">
+        @foreach (var badge in badges)
+        {
+            <li class="list-group-item">
+                @badge.Title - @(badge.IsVisible ? "Published" : "In review") 
+                <button class="btn btn-sm btn-primary float-end" @onclick="() => ViewBadge(badge.Id)">
+                    View
+                </button>&nbsp;
+                <button class="btn btn-sm btn-primary float-end" @onclick="() => EditBadge(badge.Id)">
+                    Edit
+                </button>&nbsp;
+                <button class="btn btn-sm btn-danger float-end" @onclick="() => DeleteBadge(badge.Id)">
+                    Delete
+                </button>&nbsp;
+            </li>
+        }
+    </ul>
+}
+
+<button class="btn btn-success mt-3" @onclick="CreateNewBadge">
+        Create New Badge
+</button>
+
+<Modal Show="@showDeleteConfirm" Title="Delete Badge" SubmitButtonText="Delete" SubmitButtonClass="btn-danger" OnSubmit="ConfirmDelete" CancelButtonText="Cancel" CancelButtonClass="btn-secondary" OnCancel="CancelDelete">
+    <p>Are you sure you want to delete:</p>
+</Modal>
+ 
+@code {
+    List<Badge>? badges;
+    Guid deleteId = Guid.Empty;
+    bool showDeleteConfirm = false;
+
+    protected override async Task OnInitializedAsync()
+    {
+        badges = await BadgesDAL.GetAllAsync();
+    }
+
+    private void CreateNewBadge()
+    {
+        NavigationManager.NavigateTo("/badge-edit");
+    }
+
+    private void EditBadge(Guid id)
+    {
+        // For simplicity, we'll just navigate to the create page for now.
+        // In a real app, you'd want to pass the badge ID and load it in the edit page.
+        NavigationManager.NavigateTo($"/badge-edit/{id}");
+    }
+
+    private void ViewBadge(Guid Id)
+    {
+        NavigationManager.NavigateTo($"/badge/{Id}");
+    }
+
+    private async Task DeleteBadge(Guid Id)
+    {
+        deleteId = Id;
+        showDeleteConfirm = true;
+    }
+
+    private async Task ConfirmDelete()
+    {
+        await BadgesDAL.DeleteAsync(deleteId);
+        deleteId = Guid.Empty;
+        showDeleteConfirm = false;
+    }
+
+    private void CancelDelete()
+    {
+        deleteId = Guid.Empty;
+        showDeleteConfirm = false;
+    }
+}

@@ -1,0 +1,37 @@
+@page "/badge/{Id}"
+@inject IBadgesDAL BadgesDAL
+
+<h1>Badge Page</h1>
+<p>Badge ID: @Id</p>
+
+@if (badge == null)
+{
+    <p>Loading...</p>
+}
+else
+{
+    <p>Title: @badge.Title</p>
+    <p>Description: @badge.Description</p>
+    <p>Turn In Instructions: @badge.TurnInInstructions</p>
+    <p>Is Visible: @badge.IsVisible</p>
+}
+
+<a href="/badges">Back to Badges List</a>
+
+@code
+{
+    [Parameter]
+    public string? Id { get; set; }
+
+    protected Badge? badge;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (Id == null)
+        {
+            return;
+        }
+
+        badge = await BadgesDAL.GetByIdAsync(Guid.Parse(Id));
+    }
+}

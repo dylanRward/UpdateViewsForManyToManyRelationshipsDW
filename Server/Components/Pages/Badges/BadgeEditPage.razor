@@ -1,0 +1,86 @@
+@page "/badge-edit"
+@page "/badge-edit/{Id}"
+@rendermode InteractiveServer
+@inject IBadgesDAL BadgesDAL
+@inject NavigationManager NavigationManager
+ 
+<h3>Create Badge Page</h3>
+ 
+<EditForm Model="@badge" OnValidSubmit="HandleValidSubmit">
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+ 
+    <div class="mb-3">
+        <label class="form-label" for="title">Title</label>
+        <InputText class="form-control" id="title" @bind-Value="badge.Title" />
+    </div>
+ 
+    <div class="mb-3">
+        <label class="form-label" for="description">Description</label>
+        <InputTextArea class="form-control" id="description" @bind-Value="badge.Description" />
+    </div>
+ 
+    <div class="mb-3">
+        <label class="form-label" for="turnInInstructions">Turn In Instructions</label>
+        <InputTextArea class="form-control" id="turnInInstructions" @bind-Value="badge.TurnInInstructions" />
+    </div>
+ 
+    <div class="mb-3">
+        <InputCheckbox class="form-check-input" id="isVisible" @bind-Value="badge.IsVisible" />
+        <label class="form-label" for="isVisible">Is Visible</label>
+    </div>
+ 
+    <button class="btn btn-primary" type="submit">Create Badge</button>
+    <button class="btn btn-secondary" type="button" @onclick="CancelEdit">Cancel</button>
+</EditForm>
+ 
+<p>
+    @message
+</p>
+@code {
+    [Parameter]
+    public string? Id { get; set; }
+    private Badge? badge = new Badge();
+    private string message = "Please enter information and press submit.";
+ 
+    protected override async Task OnParametersSetAsync()
+    {
+        if (Id == null)
+        {
+            badge = new Badge();
+        }
+        else
+        {
+            badge = await BadgesDAL.GetByIdAsync(Guid.Parse(Id));
+            if (badge == null)
+            {
+                throw new Exception("Badge not found");
+            }
+        }
+    }
+ 
+    private async Task HandleValidSubmit()
+    {
+        // if Id is empty, create a new badge, otherwise update the existing badge
+        if (badge?.Id == Guid.Empty)
+        {
+            await BadgesDAL.AddAsync(badge);
+        }
+        else
+        {
+            // Id is not empty, so we are updating an existing badge
+            if(badge != null)
+            {
+                await BadgesDAL.UpdateAsync(badge);
+            }
+        }
+ 
+        // navigate back to the badges page
+        NavigationManager.NavigateTo("/badges");
+    }
+
+    private void CancelEdit()
+    {
+        NavigationManager.NavigateTo("/badges");
+    }
+}
